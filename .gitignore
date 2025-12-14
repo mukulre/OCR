@@ -1,0 +1,21 @@
+# Virtual environment
+img_to_txt/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Django media and database
+media/
+Image_to_text/media/
+db.sqlite3
+
+# IDE/editor
+.vscode/
+
+# Distribution / packaging
+dist/
+build/
+
+# Thumbnails and extracted files
+Image_to_text/media/extracted_files/
