@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image to Text Converter</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #f06, #4a90e2);
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            background-color: black;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            width: 90%;
+            max-width: 600px;
+        }
+        .drop-zone {
+            border: 2px dashed black;
+            padding: 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            background-color: #f9f9f9;
+            color: #000000;
+            font-size: 18px;
+            margin-bottom: 20px;
+            transition: background-color 0.3s;
+        }
+        .drop-zone:hover {
+            background-color: #e0e0e0;
+        }
+        .spinner {
+            display: none;
+            border: 4px solid white;
+            border-radius: 50%;
+            border-top: 4px solid #4a90e2;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .message {
+            margin-top: 20px;
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        #file-input {
+            display: none;
+        }
+        .download-button {
+            margin-top: 20px;
+            background-color: #4a90e2;
+            color: #ffffff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: background-color 0.3s;
+            display: none;
+        }
+        .download-button:hover {
+            background-color: #357ab8;
+        }
+        /* Modal styles */
+        /* Modal styles */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0, 0, 0, 0.7);
+}
+
+.modal-content {
+    background-color: #ffffff; /* White background for the modal */
+    margin: 15% auto;
+    padding: 20px;
+    border: 1px solid #888;
+    width: 80%;
+    max-width: 500px;
+    border-radius: 10px;
+    text-align: center;
+    color: #000000; /* Black text color for readability */
+}
+
+.modal-content h2 {
+    margin: 0 0 10px;
+    font-size: 24px;
+}
+
+.modal-content p {
+    margin: 10px 0;
+    font-size: 18px;
+}
+
+.modal-button {
+    background-color: #4a90e2; /* Button background */
+    color: white; /* Button text color */
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    margin: 10px;
+    transition: background-color 0.3s;
+}
+
+.modal-button:hover {
+    background-color: #357ab8; /* Darker shade on hover */
+}
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Image to Text Converter</h1>
+        <div class="drop-zone" id="drop-zone">Drag and drop an image file here or click to select</div>
+        <input type="file" id="file-input" />
+        <button id="download-button" class="download-button">Download as Excel</button>
+        <div class="spinner" id="spinner"></div>
+        <div class="message" id="message"></div>
+    </div>
+
+    <!-- Modal -->
+    <div id="confirmationModal" class="modal">
+        <div class="modal-content">
+            <h2>Confirmation</h2>
+            <p>Are you sure?</p>
+            <p>Do you want to start the OCR process on this image?</p>
+            <button id="confirm-button" class="modal-button">Yes, Start OCR</button>
+            <button id="cancel-button" class="modal-button">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile;
+
+        document.getElementById('drop-zone').addEventListener('click', () => {
+            document.getElementById('file-input').click();
+        });
+
+        document.getElementById('file-input').addEventListener('change', handleFileSelect);
+        document.getElementById('drop-zone').addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+        });
+        document.getElementById('drop-zone').addEventListener('drop', handleFileDrop);
+
+        function handleFileSelect(event) {
+            selectedFile = event.target.files[0];
+            if (selectedFile) {
+                showConfirmationModal();
+            }
+        }
+
+        function handleFileDrop(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            selectedFile = event.dataTransfer.files[0];
+            if (selectedFile) {
+                showConfirmationModal();
+            }
+        }
+
+        function showConfirmationModal() {
+            const modal = document.getElementById('confirmationModal');
+            modal.style.display = 'block';
+        }
+
+        document.getElementById('confirm-button').onclick = function() {
+            const modal = document.getElementById('confirmationModal');
+            modal.style.display = 'none';
+            uploadFile(selectedFile);
+        };
+
+        document.getElementById('cancel-button').onclick = function() {
+            const modal = document.getElementById('confirmationModal');
+            modal.style.display = 'none';
+        };
+
+        function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('image', file);
+
+            document.getElementById('spinner').style.display = 'block';
+            document.getElementById('message').textContent = '';
+            document.getElementById('download-button').style.display = 'none';
+
+            fetch('/convert/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.blob();
+                } else {
+                    throw new Error('Network response was not ok.');
+                }
+            })
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                document.getElementById('download-button').style.display = 'block';
+                document.getElementById('download-button').onclick = () => {
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'extracted_text.xlsx';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                };
+                document.getElementById('message').textContent = 'File ready to download';
+                document.getElementById('spinner').style.display = 'none';
+            })
+            .catch(() => {
+                document.getElementById('spinner').style.display = 'none';
+                document.getElementById('message').textContent = 'Error processing file';
+            });
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    </script>
+</body>
+</html>
