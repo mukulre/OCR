@@ -19,3 +19,5 @@ build/
 
 # Thumbnails and extracted files
 Image_to_text/media/extracted_files/
+OCR/img_to_txt/Lib/site-packages/torch/
+OCR/img_to_txt/Lib/site-packages/cv2/
